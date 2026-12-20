@@ -1,0 +1,29 @@
+LINT_VERSION := v2.16.0
+LINTER := .tools/$(LINT_VERSION)/golangci-lint
+RUN := mise exec -- env GOTOOLCHAIN=local GOPROXY=off
+GO := $(RUN) go
+
+.PHONY: build setup check lint test test-race
+
+build:
+	$(GO) build -o bin/dietopro-mcp ./cmd/dietopro-mcp
+
+setup:
+	mise install
+	mise exec -- go mod download
+	GOBIN="$(CURDIR)/$(dir $(LINTER))" mise exec -- go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(LINT_VERSION)
+	git config --local core.hooksPath .githooks
+
+check: lint build test test-race
+
+lint:
+	@files="$$($(RUN) gofmt -l $(wildcard cmd internal))" || exit 1; \
+	if test -n "$$files"; then printf 'Run gofmt on these files\n%s\n' "$$files"; exit 1; fi
+	$(GO) vet ./...
+	$(RUN) $(LINTER) run ./...
+
+test:
+	$(GO) test -cover ./...
+
+test-race:
+	$(GO) test -race ./...

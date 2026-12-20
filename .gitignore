@@ -8,6 +8,11 @@
 
 !/.gitignore
 !/README.md
+!/mise.toml
+!/go.mod
+!/Makefile
+!/.githooks/pre-commit
+!/cmd/dietopro-mcp/*.go
 
 # Agent instructions shared by Claude Code, Codex and other agents.
 !/AGENTS.md
