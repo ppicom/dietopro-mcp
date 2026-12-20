@@ -56,13 +56,18 @@ type Week struct {
 }
 type object = map[string]any
 
-func field[T any](o object, k string) T { v, _ := o[k].(T); return v }
+func field[T any](o object, k string) T {
+	v, _ := o[k].(T)
+	return v
+}
+
 func number(o object, k string) *float64 {
 	if n, ok := o[k].(float64); ok {
 		return &n
 	}
 	return nil
 }
+
 func objects(o object, k string) []object {
 	var out []object
 	for _, v := range field[[]any](o, k) {
@@ -73,11 +78,29 @@ func objects(o object, k string) []object {
 	return out
 }
 
-var macros = map[string]string{"energia": "kcal", "proteinas_totales": "protein_g", "glucidos_totales": "carbs_g", "grasas_totales": "fat_g", "fibra": "fiber_g"}
+var macros = map[string]string{
+	"energia":           "kcal",
+	"proteinas_totales": "protein_g",
+	"glucidos_totales":  "carbs_g",
+	"grasas_totales":    "fat_g",
+	"fibra":             "fiber_g",
+}
+
+var otherNutrients = strings.Fields(`
+ etanol polisacaridos azucares azucares_anadidos agmi agpi ags colesterol
+ proteinas_animales proteinas_vegetales iodo sodio potasio calcio magnesio
+ fosforo hierro zinc selenio vit_b1 vit_b2 vit_b6 vit_b12 vit_folato
+ vit_niacina vit_c vit_a vit_d vit_e`)
 
 func parseDish(p object, hideGrams, hideMeasures bool) Dish {
 	recipe := field[object](p, "super_plato")
-	d := Dish{DishRef: DishRef{int(field[float64](p, "id")), field[string](recipe, "nombre")}, Notes: field[string](recipe, "observaciones"), Duration: number(recipe, "duracion"), Servings: number(recipe, "comensales"), Nutrients: map[string]float64{}}
+	d := Dish{
+		DishRef:   DishRef{int(field[float64](p, "id")), field[string](recipe, "nombre")},
+		Notes:     field[string](recipe, "observaciones"),
+		Duration:  number(recipe, "duracion"),
+		Servings:  number(recipe, "comensales"),
+		Nutrients: map[string]float64{},
+	}
 	if image := field[string](recipe, "thumbnail"); image != "" {
 		d.Image = "https://dietopro.com/uploads/platos/" + url.PathEscape(image)
 	}
@@ -91,17 +114,22 @@ func parseDish(p object, hideGrams, hideMeasures bool) Dish {
 	}
 	for k, v := range p {
 		n, ok := v.(float64)
-		if !ok || k == "id" || k == "vet100" || k == "vet_racion" || k == "talla_plato" {
+		if !ok {
 			continue
 		}
-		if name := macros[k]; name != "" {
-			k = name
+		if name, ok := macros[k]; ok {
+			d.Nutrients[name] = n
+		} else if slices.Contains(otherNutrients, k) {
+			d.Nutrients[k] = n
 		}
-		d.Nutrients[k] = n
 	}
 	for _, raw := range objects(p, "alimento_cantidades") {
 		food := field[object](raw, "alimento")
-		i := Ingredient{Food: field[string](food, "nombre"), Group: field[string](field[object](food, "grupo_alimento"), "nombre"), Category: strings.TrimSpace(field[string](field[object](food, "super_grupo_alimento"), "nombre"))}
+		i := Ingredient{
+			Food:     field[string](food, "nombre"),
+			Group:    field[string](field[object](food, "grupo_alimento"), "nombre"),
+			Category: strings.TrimSpace(field[string](field[object](food, "super_grupo_alimento"), "nombre")),
+		}
 		if !hideGrams {
 			i.Grams = number(raw, "cantidad")
 		}
@@ -115,11 +143,12 @@ func parseDish(p object, hideGrams, hideMeasures bool) Dish {
 
 func Parse(data []byte) (*Week, error) {
 	var raw object
-	if json.Unmarshal(data, &raw) != nil || len(objects(raw, "dietas")) != 7 {
+	if json.Unmarshal(data, &raw) != nil || len(field[[]any](raw, "dietas")) != 7 || len(objects(raw, "dietas")) != 7 {
 		return nil, errors.New("expected a seven-day Dietopro plan")
 	}
 	patient := field[object](raw, "paciente")
 	hide := field[bool](patient, "hide_quantities")
+	hideMeasures := field[bool](patient, "hide_medidas_caseras")
 	labels := map[string]string{}
 	for _, l := range objects(field[object](patient, "owner"), "nombre_ingestas") {
 		labels[field[string](l, "ingesta_type")] = field[string](l, "ingesta_name")
@@ -128,13 +157,13 @@ func Parse(data []byte) (*Week, error) {
 	for index, day := range objects(raw, "dietas") {
 		for key, v := range day {
 			m, ok := v.(object)
-			if !ok || key == "id" || key == "nombre_horario" {
+			if !ok || key == "id" || key == "nombre_horario" || m["subingestas"] == nil {
 				continue
 			}
 			meal := Meal{MealInfo: MealInfo{key, cmp.Or(labels[key], key), field[string](m, "hora")}}
 			for _, item := range objects(m, "subingestas") {
 				if p := field[object](item, "plato"); p != nil {
-					meal.Dishes = append(meal.Dishes, parseDish(p, hide, field[bool](patient, "hide_medidas_caseras")))
+					meal.Dishes = append(meal.Dishes, parseDish(p, hide, hideMeasures))
 				}
 				if s := field[object](item, "suplemento_cantidad"); s != nil {
 					dose := Supplement{Name: field[string](field[object](s, "suplemento"), "nombre")}

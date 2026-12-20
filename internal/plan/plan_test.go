@@ -43,3 +43,22 @@ func TestParse(t *testing.T) {
 		t.Fatal("hidden quantities leaked")
 	}
 }
+
+func TestOnlyReviewedNutrients(t *testing.T) {
+	data := bytes.Replace(fixture(t), []byte(`"hierro":0.0`), []byte(`"patient_id":500,"hierro":null,"vit_c":1.5`), 1)
+	w, err := Parse(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := w.Days[0][0].Dishes[0]
+	if _, ok := d.Nutrients["patient_id"]; ok {
+		t.Fatal("numeric identifier returned as nutrition")
+	}
+	if d.Nutrients["vit_c"] != 1.5 {
+		t.Fatal("missing vitamin")
+	}
+	r, err := w.Analyze(Nutrition{Nutrients: []string{"hierro", "zinc"}}, monday)
+	if err != nil || len(r.Total.Missing) != 2 {
+		t.Fatal("absent measurements should be incomplete")
+	}
+}

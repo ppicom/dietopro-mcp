@@ -96,14 +96,8 @@ func (w *Week) nutrientKeys(keys []string) ([]string, error) {
 	for _, k := range defaults {
 		known[k] = true
 	}
-	for _, day := range w.Days {
-		for _, meal := range day {
-			for _, d := range meal.Dishes {
-				for k := range d.Nutrients {
-					known[k] = true
-				}
-			}
-		}
+	for _, key := range otherNutrients {
+		known[key] = true
 	}
 	var result []string
 	for _, key := range keys {
