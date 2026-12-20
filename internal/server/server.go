@@ -44,6 +44,9 @@ func New(c *Cache, version string) *mcp.Server {
 		return w.Shopping(in.Selection, in.Servings, now)
 	})
 	register(s, c, "find_food", "Search Spanish food data. Dish or allergen matches include the entire dish. Use field ingredient for food-only totals. Missing allergen data is unknown.", func(w *plan.Week, in findInput, now time.Time) (plan.Matches, error) { return w.Find(in.Search, now) })
+	register(s, c, "get_nutrition", "Analyze prescribed dishes only. Group by day, meal or dish. Missing values are unknown. Micronutrient keys have no assumed units.", func(w *plan.Week, in nutritionInput, now time.Time) (plan.NutritionResult, error) {
+		return w.Analyze(in.Nutrition, now)
+	})
 	return s
 }
 
@@ -56,4 +59,9 @@ type shoppingInput struct {
 type findInput struct {
 	Refresh
 	plan.Search
+}
+
+type nutritionInput struct {
+	Refresh
+	plan.Nutrition
 }
