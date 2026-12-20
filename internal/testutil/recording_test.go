@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/ppicom/dietopro-mcp/internal/dietopro"
+	"github.com/ppicom/dietopro-mcp/internal/plan"
 )
 
 var fixtures = flag.Bool("fixtures", false, "generate fictional data after checking the private recording")
@@ -42,6 +43,9 @@ func TestPrivatePlan(t *testing.T) {
 		t.Fatal("no local plan found. Run make record first")
 	}
 	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := plan.Parse(data); err != nil {
 		t.Fatal(err)
 	}
 	if *fixtures || *record {
