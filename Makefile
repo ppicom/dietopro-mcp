@@ -27,6 +27,7 @@ lint:
 	$(RUN) $(LINTER) run ./...
 
 test:
+	python3 -m unittest discover -s release
 	$(GO) test -cover ./...
 
 test-race:
