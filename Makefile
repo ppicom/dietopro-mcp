@@ -41,3 +41,7 @@ fixtures:
 update-golden:
 	$(GO) test -count=1 -run '^TestPublicFixture$$' ./internal/testutil
 	$(GO) test -count=1 -run '^TestGolden$$' ./internal/server -args -update-golden
+
+.PHONY: test-live
+test-live: build
+	$(GO) test -count=1 -v -run '^TestLive$$' ./internal/server -args -live

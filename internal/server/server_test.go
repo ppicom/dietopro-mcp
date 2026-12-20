@@ -56,6 +56,7 @@ func TestStdio(t *testing.T) {
 	cmd := exec.Command(os.Args[0], "-test.run=^TestReplayProcess$")
 	cmd.Env = append(os.Environ(), "DIETOPRO_TEST_PROCESS=1")
 	session := connect(t, &mcp.CommandTransport{Command: cmd})
+	verifyWeek(t, session)
 	var result response[plan.Overview]
 	if json.Unmarshal(call(t, session, "get_week_overview", map[string]any{}), &result) != nil || len(result.Data.Days) != 7 || result.Data.Days[0].Meals[0].Dishes[0].ID != 41 {
 		t.Fatal("unexpected overview")
