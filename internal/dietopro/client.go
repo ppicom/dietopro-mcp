@@ -9,10 +9,30 @@ import (
 	"fmt"
 	"io"
 	"mime/multipart"
+	"net"
 	"net/http"
 	"strings"
+	"syscall"
 	"time"
 )
+
+var ErrUnavailable = errors.New("service is temporarily unavailable, retry later")
+
+func transportError(ctx context.Context, err error) error {
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	var network *net.OpError
+	var timeout net.Error
+	if errors.As(err, &network) || errors.Is(err, io.ErrUnexpectedEOF) || errors.Is(err, io.EOF) || errors.Is(err, syscall.ECONNRESET) || (errors.As(err, &timeout) && timeout.Timeout()) {
+		return ErrUnavailable
+	}
+	return errors.New("connection to Dietopro failed")
+}
+
+func unavailable(status int) bool {
+	return status == 408 || status == 429 || status >= 500
+}
 
 var ErrSessionExpired = errors.New("session expired. Run dietopro-mcp login to sign in again")
 
@@ -58,9 +78,12 @@ func (c *Client) exchange(ctx context.Context, path, contentType string, body io
 	req.Header.Set("Accept", "application/json")
 	resp, err := c.http.Do(req)
 	if err != nil {
-		return Tokens{}, err
+		return Tokens{}, transportError(ctx, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
+	if unavailable(resp.StatusCode) {
+		return Tokens{}, ErrUnavailable
+	}
 	switch resp.StatusCode {
 	case 400, 401, 403:
 		if path == refreshPath {
@@ -110,7 +133,11 @@ func (c *Client) Plan(ctx context.Context) ([]byte, error) {
 		return nil, err
 	}
 	defer func() { _ = body.Close() }()
-	return io.ReadAll(body)
+	data, err := io.ReadAll(body)
+	if err != nil {
+		return nil, transportError(ctx, err)
+	}
+	return data, nil
 }
 
 func (c *Client) CheckSession(ctx context.Context) error {
@@ -132,7 +159,8 @@ func (c *Client) openPlan(ctx context.Context) (io.ReadCloser, error) {
 			return nil, err
 		}
 	}
-	for attempt := 0; ; attempt++ {
+	retried, refreshed := false, false
+	for {
 		req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+"/api/paciente/plan", nil)
 		if err != nil {
 			return nil, err
@@ -142,15 +170,24 @@ func (c *Client) openPlan(ctx context.Context) (io.ReadCloser, error) {
 		req.Header.Set("Accept", "application/json")
 		resp, err := c.http.Do(req)
 		if err != nil {
+			err = transportError(ctx, err)
+			if !retried && errors.Is(err, ErrUnavailable) {
+				retried = true
+				continue
+			}
 			return nil, err
 		}
 		if resp.StatusCode == http.StatusOK {
 			return resp.Body, nil
 		}
 		_ = resp.Body.Close()
-		if resp.StatusCode != http.StatusUnauthorized || attempt > 0 {
+		if unavailable(resp.StatusCode) {
+			return nil, ErrUnavailable
+		}
+		if resp.StatusCode != http.StatusUnauthorized || refreshed {
 			return nil, fmt.Errorf("plan request failed (HTTP %d)", resp.StatusCode)
 		}
+		refreshed = true
 		tokens, err = c.refresh(ctx, tokens)
 		if err != nil {
 			return nil, err

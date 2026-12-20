@@ -110,3 +110,29 @@ func TestCheckSession(t *testing.T) {
 		}
 	}
 }
+
+func TestPlanRetriesDroppedConnection(t *testing.T) {
+	var count atomic.Int32
+	client := testClient(t, func(w http.ResponseWriter, _ *http.Request) {
+		if count.Add(1) == 1 {
+			panic(http.ErrAbortHandler)
+		}
+		_, _ = w.Write([]byte("ok"))
+	})
+	if err := client.store.Save(Tokens{fresh, "initial"}); err != nil {
+		t.Fatal(err)
+	}
+	if data, err := client.Plan(t.Context()); err != nil || string(data) != "ok" || count.Load() != 2 {
+		t.Fatalf("expected recovery after disconnection: %v", err)
+	}
+}
+
+func TestRefreshOutage(t *testing.T) {
+	client := testClient(t, func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(503) })
+	if err := client.store.Save(Tokens{"old", "initial"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := client.Plan(t.Context()); !errors.Is(err, ErrUnavailable) {
+		t.Fatalf("expected temporary failure: %v", err)
+	}
+}
