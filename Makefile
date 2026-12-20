@@ -50,3 +50,9 @@ update-golden:
 .PHONY: test-live
 test-live: build
 	$(GO) test -count=1 -v -run '^TestLive$$' ./internal/server -args -live
+
+.PHONY: release-tools
+release-tools:
+	python3 release/install.py
+	GOBIN="$(CURDIR)/.tools/release" $(MISE) go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
+	GOBIN="$(CURDIR)/.tools/release" $(MISE) go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
