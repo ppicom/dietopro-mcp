@@ -40,5 +40,14 @@ func register[I interface{ force() bool }, O any](s *mcp.Server, c *Cache, name,
 func New(c *Cache, version string) *mcp.Server {
 	s := mcp.NewServer(&mcp.Implementation{Name: "dietopro-mcp", Version: version}, nil)
 	register(s, c, "get_week_overview", "List the current repeating week from Monday (Día 1) to Sunday with meal times, dishes, IDs and supplements.", func(w *plan.Week, _ Refresh, _ time.Time) (plan.Overview, error) { return w.Overview(), nil })
+	register(s, c, "get_shopping_list", "Group ingredients by category. Household measures map original text to occurrence counts. Supplements have no known unit.", func(w *plan.Week, in shoppingInput, now time.Time) (plan.List, error) {
+		return w.Shopping(in.Selection, in.Servings, now)
+	})
 	return s
+}
+
+type shoppingInput struct {
+	Refresh
+	plan.Selection
+	Servings *float64 `json:"servings,omitempty" jsonschema:"Positive multiplier for amounts. Occurrences and household measure counts stay unscaled."`
 }
