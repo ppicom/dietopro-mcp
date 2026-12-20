@@ -3,7 +3,7 @@ LINTER := .tools/$(LINT_VERSION)/golangci-lint
 RUN := mise exec -- env GOTOOLCHAIN=local GOPROXY=off
 GO := $(RUN) go
 
-.PHONY: build setup check lint test test-race record test-local
+.PHONY: build setup check lint test test-race record test-local fixtures
 
 build:
 	$(GO) build -o bin/dietopro-mcp ./cmd/dietopro-mcp
@@ -33,3 +33,6 @@ record:
 
 test-local:
 	$(GO) test -count=1 -run '^TestPrivatePlan$$' ./internal/testutil -args -replay
+
+fixtures:
+	$(GO) test -count=1 -run '^TestPrivatePlan$$' ./internal/testutil -args -fixtures

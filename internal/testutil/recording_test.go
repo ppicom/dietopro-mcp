@@ -12,14 +12,15 @@ import (
 	"github.com/ppicom/dietopro-mcp/internal/dietopro"
 )
 
+var fixtures = flag.Bool("fixtures", false, "generate fictional data after checking the private recording")
 var record = flag.Bool("record", false, "save the current plan in the private recording directory")
 var replay = flag.Bool("replay", false, "check the private recording offline")
 
 func TestPrivatePlan(t *testing.T) {
-	if !*record && !*replay {
+	if !*record && !*replay && !*fixtures {
 		t.Skip("run make record or make test-local")
 	}
-	if *record && *replay {
+	if (*record || *fixtures) && *replay {
 		t.Fatal("choose either recording or replay")
 	}
 	local := Recording{Dir: filepath.Join("..", "..", ".recordings")}
@@ -36,12 +37,17 @@ func TestPrivatePlan(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	_, err := local.Plan(t.Context())
+	data, err := local.Plan(t.Context())
 	if errors.Is(err, os.ErrNotExist) {
 		t.Fatal("no local plan found. Run make record first")
 	}
 	if err != nil {
 		t.Fatal(err)
+	}
+	if *fixtures || *record {
+		if err := generateFixture(data, fixturePath); err != nil {
+			t.Fatal(err)
+		}
 	}
 }
 

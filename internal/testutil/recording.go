@@ -24,7 +24,7 @@ func validatePlan(data []byte) error {
 			return errors.New("recorded plan contains an empty day")
 		}
 	}
-	return nil
+	return checkSchema(data)
 }
 
 func (r Recording) Plan(ctx context.Context) ([]byte, error) {

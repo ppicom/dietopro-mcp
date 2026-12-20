@@ -16,6 +16,7 @@
 !/cmd/dietopro-mcp/*.go
 !/internal/dietopro/*.go
 !/internal/testutil/*.go
+!/testdata/fixtures/plan.json
 
 # Agent instructions shared by Claude Code, Codex and other agents.
 !/AGENTS.md
