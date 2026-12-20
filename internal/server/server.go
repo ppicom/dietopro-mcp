@@ -1,0 +1,44 @@
+package server
+
+import (
+	"context"
+	"errors"
+	"os"
+	"time"
+	_ "time/tzdata"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/ppicom/dietopro-mcp/internal/plan"
+)
+
+type Refresh struct {
+	Refresh bool `json:"refresh,omitempty" jsonschema:"Fetch the latest plan even if cached."`
+}
+
+func (r Refresh) force() bool { return r.Refresh }
+
+type response[T any] struct {
+	Freshness
+	Data T `json:"data"`
+}
+
+func register[I interface{ force() bool }, O any](s *mcp.Server, c *Cache, name, description string, run func(*plan.Week, I, time.Time) (O, error)) {
+	tool := &mcp.Tool{Name: name, Description: description, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true}}
+	mcp.AddTool(s, tool, func(ctx context.Context, _ *mcp.CallToolRequest, in I) (*mcp.CallToolResult, response[O], error) {
+		w, info, err := c.Get(ctx, in.force())
+		if errors.Is(err, os.ErrNotExist) {
+			err = errors.New("no session found. Run dietopro-mcp login")
+		}
+		if err != nil {
+			return nil, response[O]{}, err
+		}
+		data, err := run(w, in, c.now())
+		return nil, response[O]{info, data}, err
+	})
+}
+
+func New(c *Cache, version string) *mcp.Server {
+	s := mcp.NewServer(&mcp.Implementation{Name: "dietopro-mcp", Version: version}, nil)
+	register(s, c, "get_week_overview", "List the current repeating week from Monday (Día 1) to Sunday with meal times, dishes, IDs and supplements.", func(w *plan.Week, _ Refresh, _ time.Time) (plan.Overview, error) { return w.Overview(), nil })
+	return s
+}
