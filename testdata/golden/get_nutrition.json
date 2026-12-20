@@ -1,0 +1,32 @@
+{
+  "data": {
+    "average": {
+      "protein_g": 12.5
+    },
+    "basis": "Prescribed dishes only. Supplements excluded. Missing values are not zero.",
+    "group_by": "day",
+    "group_count": 2,
+    "operation": "average",
+    "rows": [
+      {
+        "day": 1,
+        "values": {
+          "protein_g": 13
+        }
+      },
+      {
+        "day": 2,
+        "values": {
+          "protein_g": 12
+        }
+      }
+    ],
+    "total": {
+      "values": {
+        "protein_g": 25
+      }
+    }
+  },
+  "fetched_at": "2025-01-06T12:00:00Z",
+  "stale": false
+}

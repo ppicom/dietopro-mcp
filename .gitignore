@@ -19,6 +19,12 @@
 !/internal/plan/*.go
 !/internal/server/*.go
 !/testdata/fixtures/plan.json
+!/testdata/golden/get_week_overview.json
+!/testdata/golden/get_day.json
+!/testdata/golden/get_dish.json
+!/testdata/golden/get_shopping_list.json
+!/testdata/golden/get_nutrition.json
+!/testdata/golden/find_food.json
 
 # Agent instructions shared by Claude Code, Codex and other agents.
 !/AGENTS.md

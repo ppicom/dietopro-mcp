@@ -36,3 +36,8 @@ test-local:
 
 fixtures:
 	$(GO) test -count=1 -run '^TestPrivatePlan$$' ./internal/testutil -args -fixtures
+
+.PHONY: update-golden
+update-golden:
+	$(GO) test -count=1 -run '^TestPublicFixture$$' ./internal/testutil
+	$(GO) test -count=1 -run '^TestGolden$$' ./internal/server -args -update-golden

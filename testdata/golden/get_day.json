@@ -1,0 +1,64 @@
+{
+  "data": {
+    "day": 2,
+    "label": "Día 2",
+    "meals": [
+      {
+        "dishes": [
+          {
+            "allergens": [],
+            "dish_id": 40,
+            "ingredients": [
+              {
+                "category": "Legumbres",
+                "food": "Lentejas",
+                "grams": 150,
+                "group": "Legumbres",
+                "household_measure": "1 taza"
+              },
+              {
+                "category": "Otros",
+                "food": "Orégano",
+                "grams": 0,
+                "household_measure": "Al gusto"
+              }
+            ],
+            "name": "Cuenco de Lentejas",
+            "nutrients": {
+              "values": {
+                "carbs_g": 30,
+                "fat_g": 5,
+                "fiber_g": 4,
+                "kcal": 213,
+                "protein_g": 12
+              }
+            }
+          }
+        ],
+        "meal_name": "Cena",
+        "meal_type": "cena",
+        "time": "20:00",
+        "total": {
+          "values": {
+            "carbs_g": 30,
+            "fat_g": 5,
+            "fiber_g": 4,
+            "kcal": 213,
+            "protein_g": 12
+          }
+        }
+      }
+    ],
+    "total": {
+      "values": {
+        "carbs_g": 30,
+        "fat_g": 5,
+        "fiber_g": 4,
+        "kcal": 213,
+        "protein_g": 12
+      }
+    }
+  },
+  "fetched_at": "2025-01-06T12:00:00Z",
+  "stale": false
+}

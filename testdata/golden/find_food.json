@@ -1,0 +1,38 @@
+{
+  "data": {
+    "matches": [
+      {
+        "allergens": [],
+        "dish_id": 41,
+        "ingredients": [
+          {
+            "category": "Otros",
+            "food": "Orégano",
+            "grams": 0,
+            "household_measure": "Al gusto"
+          }
+        ],
+        "location": {
+          "day": 1,
+          "meal_name": "Cena",
+          "meal_type": "cena",
+          "time": "20:00"
+        },
+        "name": "Cuenco de Garbanzos"
+      }
+    ],
+    "to_taste": [
+      {
+        "food": "Orégano",
+        "household_measures": {
+          "Al gusto": 1
+        },
+        "occurrences": 1,
+        "total_grams": 0
+      }
+    ],
+    "totals": []
+  },
+  "fetched_at": "2025-01-06T12:00:00Z",
+  "stale": false
+}

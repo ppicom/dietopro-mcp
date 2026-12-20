@@ -1,0 +1,138 @@
+{
+  "data": {
+    "created": "2025-01-06",
+    "days": [
+      {
+        "day": 1,
+        "label": "Día 1",
+        "meals": [
+          {
+            "dishes": [
+              {
+                "dish_id": 41,
+                "name": "Cuenco de Garbanzos"
+              }
+            ],
+            "meal_name": "Cena",
+            "meal_type": "cena",
+            "time": "20:00"
+          },
+          {
+            "meal_name": "recena1",
+            "meal_type": "recena1",
+            "supplements": [
+              "Ejemplo"
+            ],
+            "time": "22:00"
+          }
+        ]
+      },
+      {
+        "day": 2,
+        "label": "Día 2",
+        "meals": [
+          {
+            "dishes": [
+              {
+                "dish_id": 40,
+                "name": "Cuenco de Lentejas"
+              }
+            ],
+            "meal_name": "Cena",
+            "meal_type": "cena",
+            "time": "20:00"
+          }
+        ]
+      },
+      {
+        "day": 3,
+        "label": "Día 3",
+        "meals": [
+          {
+            "dishes": [
+              {
+                "dish_id": 41,
+                "name": "Cuenco de Garbanzos"
+              }
+            ],
+            "meal_name": "Cena",
+            "meal_type": "cena",
+            "time": "20:00"
+          }
+        ]
+      },
+      {
+        "day": 4,
+        "label": "Día 4",
+        "meals": [
+          {
+            "dishes": [
+              {
+                "dish_id": 40,
+                "name": "Cuenco de Lentejas"
+              }
+            ],
+            "meal_name": "Cena",
+            "meal_type": "cena",
+            "time": "20:00"
+          }
+        ]
+      },
+      {
+        "day": 5,
+        "label": "Día 5",
+        "meals": [
+          {
+            "dishes": [
+              {
+                "dish_id": 41,
+                "name": "Cuenco de Garbanzos"
+              }
+            ],
+            "meal_name": "Cena",
+            "meal_type": "cena",
+            "time": "20:00"
+          }
+        ]
+      },
+      {
+        "day": 6,
+        "label": "Día 6",
+        "meals": [
+          {
+            "dishes": [
+              {
+                "dish_id": 40,
+                "name": "Cuenco de Lentejas"
+              }
+            ],
+            "meal_name": "Cena",
+            "meal_type": "cena",
+            "time": "20:00"
+          }
+        ]
+      },
+      {
+        "day": 7,
+        "label": "Día 7",
+        "meals": [
+          {
+            "dishes": [
+              {
+                "dish_id": 41,
+                "name": "Cuenco de Garbanzos"
+              }
+            ],
+            "meal_name": "Cena",
+            "meal_type": "cena",
+            "time": "20:00"
+          }
+        ]
+      }
+    ],
+    "plan_id": 700,
+    "updated": "2025-01-07"
+  },
+  "fetched_at": "2025-01-06T12:00:00Z",
+  "stale": false
+}
