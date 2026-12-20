@@ -15,7 +15,7 @@ type Search struct {
 	Without []string `json:"exclude_foods,omitempty" jsonschema:"Skip dishes containing any matching ingredient, group or category."`
 }
 type Match struct {
-	Occurrence
+	Occurrence Occurrence `json:"location"`
 	DishRef
 	Ingredients []Ingredient `json:"ingredients,omitempty"`
 	Allergens   []string     `json:"allergens"`

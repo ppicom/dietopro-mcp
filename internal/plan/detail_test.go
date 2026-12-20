@@ -10,10 +10,10 @@ func TestDinnerRecipe(t *testing.T) {
 	}
 	plate := day.Meals[0].Dishes[0]
 	recipe, err := w.Recipe(plate.ID)
-	if err != nil || recipe.Name != plate.Name || len(recipe.Occurrences) != 3 || recipe.Notes != "Mezclar y servir." || *recipe.Servings != 1 || *recipe.Duration != 10 {
+	if err != nil || recipe.Dish.Name != plate.Name || len(recipe.Occurrences) != 3 || recipe.Dish.Notes != "Mezclar y servir." || *recipe.Dish.Servings != 1 || *recipe.Dish.Duration != 10 {
 		t.Fatal("recipe did not match dinner")
 	}
-	if _, ok := recipe.Nutrients["hierro"]; !ok {
+	if _, ok := recipe.Dish.Nutrients["hierro"]; !ok {
 		t.Fatal("missing micronutrient")
 	}
 	if _, ok := plate.Nutrients.Values["hierro"]; ok {

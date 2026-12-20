@@ -25,7 +25,7 @@ type DayDetail struct {
 	Total Totals       `json:"total"`
 }
 type Recipe struct {
-	Dish
+	Dish        Dish         `json:"dish"`
 	Occurrences []Occurrence `json:"occurrences"`
 }
 
