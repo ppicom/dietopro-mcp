@@ -26,71 +26,56 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release:
+  preview:
     if: >-
       github.ref == 'refs/heads/master' &&
       (github.event_name == 'workflow_dispatch' || vars.RELEASE_SCHEDULE == 'true')
     runs-on: ubuntu-latest
-    timeout-minutes: 55
-    env:
-      MODE: ${{ inputs.mode }}
-      EXPECTED_SHA: ${{ inputs.expected_sha }}
-      EXPECTED_TAG: ${{ inputs.expected_tag }}
-      SCHEDULE_ENABLED: ${{ vars.RELEASE_SCHEDULE }}
+    outputs:
+      tag: ${{ steps.build.outputs.tag }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
-        with:
-          go-version-file: go.mod
-      - run: make release-tools MISE=
-      - id: decision
-        run: python3 release/pipeline.py decision
+      - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db
+      - run: make dependencies
+      - id: build
+        run: make release-preview
         env:
-          GH_TOKEN: ${{ github.token }}
-      - if: steps.decision.outputs.mode != ''
-        run: |
-          make dependencies MISE=
-          python3 release/pipeline.py preview
-      - if: steps.decision.outputs.mode != ''
+          MODE: ${{ inputs.mode }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          EXPECTED_TAG: ${{ inputs.expected_tag }}
+      - if: steps.build.outputs.tag
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: preview-${{ steps.decision.outputs.tag }}-${{ github.run_attempt }}
+          name: preview-${{ github.sha }}
+          overwrite: true
           if-no-files-found: error
           retention-days: 7
           path: |
-            dist/preview/dietopro-mcp_*.tar.gz
-            dist/preview/SHA256SUMS
-            dist/preview/notes.md
-            dist/preview/changelog.diff
-            dist/preview/candidate.json
-      - id: app
-        if: steps.decision.outputs.mode == 'publish'
-        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349
+            dist/release/dietopro-mcp_*.tar.gz
+            dist/release/SHA256SUMS
+            dist/release/notes.md
+
+  publish:
+    needs: preview
+    if: needs.preview.outputs.tag && (github.event_name == 'schedule' || inputs.mode == 'publish')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
         with:
-          app-id: ${{ vars.RELEASE_APP_ID }}
-          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
-          permission-contents: write
-          permission-pull-requests: write
-          permission-checks: read
-      - id: merge
-        if: steps.decision.outputs.mode == 'publish'
-        run: python3 release/pipeline.py merge
+          name: preview-${{ github.sha }}
+      - name: Publish the verified archives and notes
         env:
-          GH_TOKEN: ${{ steps.app.outputs.token }}
-      - name: Verify the exact changelog commit
-        if: steps.decision.outputs.mode == 'publish'
-        env:
-          MERGED_SHA: ${{ steps.merge.outputs.commit }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.preview.outputs.tag }}
         run: |
-          git fetch origin master --tags
-          git checkout --detach "$MERGED_SHA"
-          python3 release/pipeline.py final
-      - name: Verify draft and publish
-        if: steps.decision.outputs.mode == 'publish'
-        run: python3 release/pipeline.py publish
-        env:
-          GH_TOKEN: ${{ steps.app.outputs.token }}
-          PUBLISH_APPROVED: 'true'
+          sha256sum -c SHA256SUMS
+          test "$(gh api "repos/$GH_REPO/commits/master" --jq .sha)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GH_REPO/git/matching-refs/tags/$TAG" --jq length)" = 0
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" \
+            --notes-file notes.md SHA256SUMS dietopro-mcp_*.tar.gz

@@ -14,11 +14,9 @@
 !/Makefile
 !/.githooks/pre-commit
 !/.githooks/commit-msg
-!/release/*.py
-!/release/*.sh
+!/release/preview.sh
 !/cliff.toml
 !/.goreleaser.yaml
-!/CHANGELOG.md
 !/RELEASING.md
 !/.github/dependabot.yml
 !/.github/workflows/title.yml

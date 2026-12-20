@@ -31,10 +31,7 @@ jobs:
             ~/.cache/go-build
             ~/.cache/golangci-lint
           key: go-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.toml', 'go.sum', 'Makefile') }}
-      - name: Install dependencies
-        run: |
-          make dependencies MISE=
-          python3 release/install.py --cliff-only
+      - run: make dependencies MISE=
       - name: Run checks with loopback only
         run: |
           sudo unshare --net bash -ec '

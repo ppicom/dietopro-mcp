@@ -27,7 +27,6 @@ lint:
 	$(RUN) $(LINTER) run ./...
 
 test:
-	python3 -m unittest discover -s release
 	$(GO) test -cover ./...
 
 test-race:
@@ -51,18 +50,13 @@ update-golden:
 test-live: build
 	$(GO) test -count=1 -v -run '^TestLive$$' ./internal/server -args -live
 
-.PHONY: release-tools
-release-tools: scanner
-	python3 release/install.py
-	GOBIN="$(CURDIR)/.tools/release" $(MISE) go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
-
-.PHONY: release-preview
-release-preview:
-	$(MISE) python3 release/preview.py
-
-.PHONY: scan scanner
-scanner:
+.PHONY: scan release-preview
+scan:
 	GOBIN="$(CURDIR)/.tools/release" $(MISE) go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
+	@set -e; for os in darwin linux; do for arch in amd64 arm64; do \
+		echo "Scanning $$os/$$arch"; \
+		$(MISE) env CGO_ENABLED=0 GOOS=$$os GOARCH=$$arch .tools/release/govulncheck ./...; \
+	done; done
 
-scan: scanner
-	$(MISE) env PYTHONPATH=release python3 -c 'from preview import scan; scan()'
+release-preview:
+	mise exec github:orhun/git-cliff@2.14.2 github:goreleaser/goreleaser@2.20.6 -- bash release/preview.sh

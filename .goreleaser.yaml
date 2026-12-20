@@ -1,5 +1,8 @@
 version: 2
 project_name: dietopro-mcp
+dist: dist/release
+snapshot:
+  version_template: "{{ .Env.RELEASE_VERSION }}"
 builds:
   - main: ./cmd/dietopro-mcp
     binary: dietopro-mcp
