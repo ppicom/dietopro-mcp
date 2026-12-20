@@ -2,7 +2,9 @@ package server
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -82,5 +84,32 @@ func TestConcurrentReads(t *testing.T) {
 	wg.Wait()
 	if calls.Load() != 1 {
 		t.Fatal("concurrent reads did not share a fetch")
+	}
+}
+
+func TestRefreshThroughMCP(t *testing.T) {
+	var count atomic.Int32
+	c := NewCache(sourceFunc(func(ctx context.Context) ([]byte, error) {
+		if count.Add(1) > 1 {
+			return nil, dietopro.ErrUnavailable
+		}
+		return fixture.Plan(ctx)
+	}), time.Hour)
+	a, b := mcp.NewInMemoryTransports()
+	srv, err := New(c, "test").Connect(t.Context(), a, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = srv.Close() })
+	s := connect(t, b)
+	call(t, s, "get_week_overview", args{})
+	call(t, s, "get_day", args{"day": "today"})
+	if count.Load() != 1 {
+		t.Fatal("tools should reuse the same plan")
+	}
+	raw := call(t, s, "get_nutrition", args{"refresh": true})
+	var info Freshness
+	if json.Unmarshal(raw, &info) != nil || !info.Stale || info.Warning == "" || count.Load() != 2 {
+		t.Fatal("refresh must include a stale warning during an outage")
 	}
 }

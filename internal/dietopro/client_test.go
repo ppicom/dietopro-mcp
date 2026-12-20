@@ -1,6 +1,7 @@
 package dietopro
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -9,6 +10,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 const fresh = "test.eyJleHAiOjQxMDI0NDQ4MDB9.signature"
@@ -134,5 +136,66 @@ func TestRefreshOutage(t *testing.T) {
 	}
 	if _, err := client.Plan(t.Context()); !errors.Is(err, ErrUnavailable) {
 		t.Fatalf("expected temporary failure: %v", err)
+	}
+}
+
+func TestNearExpirySharedByClients(t *testing.T) {
+	var count atomic.Int32
+	client := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case "POST":
+			count.Add(1)
+			_ = json.NewEncoder(w).Encode(Tokens{fresh, "rotated"})
+		case "GET":
+			if r.Header.Get("Authorization") != "Bearer "+fresh {
+				t.Error("used an access token about to expire")
+			}
+		default:
+			t.Error("unexpected method")
+		}
+	})
+	claims, err := json.Marshal(map[string]int64{"exp": time.Now().Add(20 * time.Second).Unix()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	access := "test." + base64.RawURLEncoding.EncodeToString(claims) + ".sig"
+	if err := client.store.Save(Tokens{access, "initial"}); err != nil {
+		t.Fatal(err)
+	}
+	peer := NewClient(newTestStore(t), "test")
+	peer.baseURL = client.baseURL
+	ctx := t.Context()
+	done := make(chan error, 2)
+	for _, c := range []*Client{client, peer} {
+		go func() { _, err := c.Plan(ctx); done <- err }()
+	}
+	for range 2 {
+		if err := <-done; err != nil {
+			t.Error(err)
+		}
+	}
+	if count.Load() != 1 {
+		t.Fatal("expected exactly one refresh")
+	}
+}
+
+func TestUnauthorizedRetryStops(t *testing.T) {
+	var reads atomic.Int32
+	client := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == "POST" {
+			_ = json.NewEncoder(w).Encode(Tokens{fresh, "rotated"})
+			return
+		}
+		if reads.Add(1) > 2 {
+			w.WriteHeader(500)
+			return
+		}
+		w.WriteHeader(http.StatusUnauthorized)
+	})
+	if err := client.store.Save(Tokens{fresh, "initial"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := client.Plan(t.Context()); err == nil || reads.Load() != 2 {
+		t.Fatal("expected a single retry")
 	}
 }

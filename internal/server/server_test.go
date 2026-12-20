@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"os/exec"
+	"reflect"
 	"testing"
 	"time"
 
@@ -48,6 +49,11 @@ func call(t *testing.T, session *mcp.ClientSession, name string, args any) []byt
 	data, err := json.Marshal(result.StructuredContent)
 	if err != nil {
 		t.Fatal("invalid structured content")
+	}
+	text, ok := result.Content[0].(*mcp.TextContent)
+	var fromText, fromData any
+	if !ok || json.Unmarshal([]byte(text.Text), &fromText) != nil || json.Unmarshal(data, &fromData) != nil || !reflect.DeepEqual(fromText, fromData) {
+		t.Fatalf("%s returned different structured and text output", name)
 	}
 	return data
 }
