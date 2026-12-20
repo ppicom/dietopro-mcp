@@ -9,6 +9,12 @@
 !/.gitignore
 !/README.md
 
+# Agent instructions shared by Claude Code, Codex and other agents.
+!/AGENTS.md
+!/CLAUDE.md
+!/.agents/skills
+!/.claude/skills/**
+
 # Never tracked, even if a broader "!" rule above is added later.
 /apk/
 /capture/
