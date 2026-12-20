@@ -1,18 +1,22 @@
 LINT_VERSION := v2.16.0
 LINTER := .tools/$(LINT_VERSION)/golangci-lint
-RUN := mise exec -- env GOTOOLCHAIN=local GOPROXY=off
+MISE ?= mise exec --
+RUN := $(MISE) env GOTOOLCHAIN=local GOPROXY=off
 GO := $(RUN) go
 
-.PHONY: build setup check lint test test-race record test-local fixtures
+.PHONY: build setup dependencies check lint test test-race record test-local fixtures
 
 build:
 	$(GO) build -o bin/dietopro-mcp ./cmd/dietopro-mcp
 
 setup:
 	mise install
-	mise exec -- go mod download
-	GOBIN="$(CURDIR)/$(dir $(LINTER))" mise exec -- go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(LINT_VERSION)
+	$(MAKE) dependencies
 	git config --local core.hooksPath .githooks
+
+dependencies:
+	$(MISE) go mod download
+	GOBIN="$(CURDIR)/$(dir $(LINTER))" $(MISE) go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(LINT_VERSION)
 
 check: lint build test test-race
 

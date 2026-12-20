@@ -13,6 +13,7 @@
 !/go.sum
 !/Makefile
 !/.githooks/pre-commit
+!/.github/workflows/check.yml
 !/cmd/dietopro-mcp/*.go
 !/internal/dietopro/*.go
 !/internal/testutil/*.go
