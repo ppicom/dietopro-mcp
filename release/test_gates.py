@@ -31,3 +31,15 @@ class GateTests(unittest.TestCase):
         self.assertFalse(matches(commit, "b", "c"))
         commit["files"].append({"filename": "go.mod"})
         self.assertFalse(matches(commit, "b", "a"))
+
+    @patch("publish.gh")
+    @patch("publish.check_remote")
+    @patch("publish.verify", side_effect=ValueError("invalid archive"))
+    def test_build_failure_blocks_publication(self, verify, remote, gh):
+        from pathlib import Path
+        from publish import publish
+        with patch.dict(os.environ, PUBLISH_APPROVED="true"):
+            with self.assertRaisesRegex(ValueError, "invalid archive"):
+                publish(self.plan, Path("dist"))
+        remote.assert_not_called()
+        gh.assert_not_called()
