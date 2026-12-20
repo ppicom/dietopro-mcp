@@ -1,0 +1,92 @@
+package dietopro
+
+import (
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"sync/atomic"
+	"testing"
+)
+
+const fresh = "test.eyJleHAiOjQxMDI0NDQ4MDB9.signature"
+
+func testClient(t *testing.T, handler http.HandlerFunc) *Client {
+	t.Helper()
+	t.Setenv("DIETOPRO_TOKENS", filepath.Join(t.TempDir(), "tokens.json"))
+	server := httptest.NewServer(handler)
+	t.Cleanup(server.Close)
+	client := NewClient(newTestStore(t), "test")
+	client.baseURL = server.URL
+	return client
+}
+
+func TestLogin(t *testing.T) {
+	client := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "POST" || r.URL.Path != "/api/login_check" || r.Header.Get("X-Token-Mode") != "short" ||
+			r.ParseMultipartForm(1024) != nil || r.FormValue("_username") != "patient" || r.FormValue("_password") != "example" {
+			t.Error("invalid login form")
+		}
+		_ = json.NewEncoder(w).Encode(Tokens{fresh, "initial"})
+	})
+	if err := client.Login(t.Context(), "patient", "example"); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := client.store.Load(); err != nil || got != (Tokens{fresh, "initial"}) {
+		t.Fatal("login did not save both tokens")
+	}
+}
+
+func TestPlanRefresh(t *testing.T) {
+	for _, tc := range []struct {
+		name, access                    string
+		refreshStatus, planStatus, gets int
+		wantErr                         error
+	}{
+		{"expired", "test.eyJleHAiOjF9.sig", 200, 200, 1, nil},
+		{"unauthorized", fresh + "old", 200, 401, 2, nil},
+		{"rejected", "expired", 401, 200, 0, ErrSessionExpired},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var gets, refreshes atomic.Int32
+			client := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+				switch r.Method + " " + r.URL.Path {
+				case "GET /api/paciente/plan":
+					want := fresh
+					if gets.Add(1) == 1 && tc.planStatus == 401 {
+						want = tc.access
+						w.WriteHeader(tc.planStatus)
+					}
+					if r.Header.Get("Authorization") != "Bearer "+want {
+						t.Error("unexpected bearer token")
+					}
+				case "POST /api/paciente/token/refresh":
+					refreshes.Add(1)
+					var data map[string]string
+					if r.Header.Get("X-Token-Mode") != "short" || json.NewDecoder(r.Body).Decode(&data) != nil || data["refresh_token"] != "initial" {
+						t.Error("unexpected refresh request")
+					}
+					w.WriteHeader(tc.refreshStatus)
+					_ = json.NewEncoder(w).Encode(Tokens{fresh, "rotated"})
+				default:
+					t.Error("unexpected request")
+				}
+			})
+			if err := client.store.Save(Tokens{tc.access, "initial"}); err != nil {
+				t.Fatal(err)
+			}
+			_, err := client.Plan(t.Context())
+			if !errors.Is(err, tc.wantErr) || int(gets.Load()) != tc.gets || refreshes.Load() != 1 {
+				t.Fatalf("plan error %v, GETs %d, refreshes %d", err, gets.Load(), refreshes.Load())
+			}
+			want := Tokens{fresh, "rotated"}
+			if tc.wantErr != nil {
+				want = Tokens{tc.access, "initial"}
+			}
+			if got, err := client.store.Load(); err != nil || got != want {
+				t.Fatal("unexpected persisted session")
+			}
+		})
+	}
+}
