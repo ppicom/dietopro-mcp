@@ -13,6 +13,7 @@
 !/Makefile
 !/.githooks/pre-commit
 !/cmd/dietopro-mcp/*.go
+!/internal/dietopro/*.go
 
 # Agent instructions shared by Claude Code, Codex and other agents.
 !/AGENTS.md
