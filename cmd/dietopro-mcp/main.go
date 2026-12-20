@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -23,7 +24,9 @@ func run(args []string, out io.Writer) error {
 	case len(args) == 1 && args[0] == "version":
 		_, err := fmt.Fprintln(out, "dietopro-mcp", version)
 		return err
+	case len(args) == 1 && (args[0] == "login" || args[0] == "status"):
+		return authenticate(context.Background(), args[0], out)
 	default:
-		return errors.New("usage: dietopro-mcp version")
+		return errors.New("usage: dietopro-mcp login|status|version")
 	}
 }

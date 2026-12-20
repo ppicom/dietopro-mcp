@@ -105,6 +105,23 @@ func (c *Client) refresh(ctx context.Context, previous Tokens) (Tokens, error) {
 }
 
 func (c *Client) Plan(ctx context.Context) ([]byte, error) {
+	body, err := c.openPlan(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = body.Close() }()
+	return io.ReadAll(body)
+}
+
+func (c *Client) CheckSession(ctx context.Context) error {
+	body, err := c.openPlan(ctx)
+	if err != nil {
+		return err
+	}
+	return body.Close()
+}
+
+func (c *Client) openPlan(ctx context.Context) (io.ReadCloser, error) {
 	tokens, err := c.store.Load()
 	if err != nil {
 		return nil, err
@@ -128,8 +145,7 @@ func (c *Client) Plan(ctx context.Context) ([]byte, error) {
 			return nil, err
 		}
 		if resp.StatusCode == http.StatusOK {
-			defer func() { _ = resp.Body.Close() }()
-			return io.ReadAll(resp.Body)
+			return resp.Body, nil
 		}
 		_ = resp.Body.Close()
 		if resp.StatusCode != http.StatusUnauthorized || attempt > 0 {

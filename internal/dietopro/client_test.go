@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"testing"
 )
@@ -88,5 +89,24 @@ func TestPlanRefresh(t *testing.T) {
 				t.Fatal("unexpected persisted session")
 			}
 		})
+	}
+}
+
+func TestCheckSession(t *testing.T) {
+	for _, status := range []int{200, 503} {
+		client := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+			if r.Header.Get("Authorization") != "Bearer "+fresh {
+				t.Error("expected authenticated request")
+			}
+			w.WriteHeader(status)
+			_, _ = w.Write([]byte("private"))
+		})
+		if err := client.store.Save(Tokens{fresh, "initial"}); err != nil {
+			t.Fatal(err)
+		}
+		err := client.CheckSession(t.Context())
+		if (err == nil) != (status == 200) || err != nil && strings.Contains(err.Error(), "private") {
+			t.Fatal("unexpected session status or exposed response")
+		}
 	}
 }
