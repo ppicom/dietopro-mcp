@@ -139,8 +139,7 @@ protein, carbohydrates and fat at 4, 4 and 9 kcal per gram respectively.
 and the race detector. Run `make test` or `make test-race` for individual
 suites. GitHub Actions downloads dependencies separately, then runs the checks
 with loopback networking only. No account or private recording is needed.
-For an optional online vulnerability scan, run
-`mise exec -- go run golang.org/x/vuln/cmd/govulncheck@latest ./...`.
+Run `make scan` for an online vulnerability scan of all four release targets.
 
 | Command | Network | Purpose |
 | --- | --- | --- |
