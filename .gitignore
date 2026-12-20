@@ -1,0 +1,17 @@
+# Allow-list: git ignores everything unless a line below allows it.
+# To track a new file or folder, add a "!" line for it on purpose.
+*
+
+# Let git look inside folders, so later "!" lines for nested paths work.
+# This alone tracks no files.
+!*/
+
+!/.gitignore
+!/README.md
+
+# Never tracked, even if a broader "!" rule above is added later.
+/apk/
+/capture/
+/.secrets/
+*.local.md
+.env*
