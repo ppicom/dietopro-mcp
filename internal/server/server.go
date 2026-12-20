@@ -43,6 +43,7 @@ func New(c *Cache, version string) *mcp.Server {
 	register(s, c, "get_shopping_list", "Group ingredients by category. Household measures map original text to occurrence counts. Supplements have no known unit.", func(w *plan.Week, in shoppingInput, now time.Time) (plan.List, error) {
 		return w.Shopping(in.Selection, in.Servings, now)
 	})
+	register(s, c, "find_food", "Search Spanish food data. Dish or allergen matches include the entire dish. Use field ingredient for food-only totals. Missing allergen data is unknown.", func(w *plan.Week, in findInput, now time.Time) (plan.Matches, error) { return w.Find(in.Search, now) })
 	return s
 }
 
@@ -50,4 +51,9 @@ type shoppingInput struct {
 	Refresh
 	plan.Selection
 	Servings *float64 `json:"servings,omitempty" jsonschema:"Positive multiplier for amounts. Occurrences and household measure counts stay unscaled."`
+}
+
+type findInput struct {
+	Refresh
+	plan.Search
 }
