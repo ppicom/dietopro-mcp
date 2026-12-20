@@ -1,0 +1,96 @@
+name: Release
+
+on:
+  schedule:
+    - cron: '0 8 * * 4'
+      timezone: Europe/Madrid
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        description: Preview or publish an approved candidate
+        default: preview
+        options: [preview, publish]
+      expected_sha:
+        type: string
+        description: Reviewed master SHA (required to publish)
+      expected_tag:
+        type: string
+        description: Reviewed tag including v (required to publish)
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dietopro-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: >-
+      github.ref == 'refs/heads/master' &&
+      (github.event_name == 'workflow_dispatch' || vars.RELEASE_SCHEDULE == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      MODE: ${{ inputs.mode }}
+      EXPECTED_SHA: ${{ inputs.expected_sha }}
+      EXPECTED_TAG: ${{ inputs.expected_tag }}
+      SCHEDULE_ENABLED: ${{ vars.RELEASE_SCHEDULE }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version-file: go.mod
+      - run: make release-tools MISE=
+      - id: decision
+        run: python3 release/pipeline.py decision
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - if: steps.decision.outputs.mode != ''
+        run: |
+          make dependencies MISE=
+          python3 release/pipeline.py preview
+      - if: steps.decision.outputs.mode != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: preview-${{ steps.decision.outputs.tag }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            dist/preview/dietopro-mcp_*.tar.gz
+            dist/preview/SHA256SUMS
+            dist/preview/notes.md
+            dist/preview/changelog.diff
+            dist/preview/candidate.json
+      - id: app
+        if: steps.decision.outputs.mode == 'publish'
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-checks: read
+      - id: merge
+        if: steps.decision.outputs.mode == 'publish'
+        run: python3 release/pipeline.py merge
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+      - name: Verify the exact changelog commit
+        if: steps.decision.outputs.mode == 'publish'
+        env:
+          MERGED_SHA: ${{ steps.merge.outputs.commit }}
+        run: |
+          git fetch origin master --tags
+          git checkout --detach "$MERGED_SHA"
+          python3 release/pipeline.py final
+      - name: Verify draft and publish
+        if: steps.decision.outputs.mode == 'publish'
+        run: python3 release/pipeline.py publish
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          PUBLISH_APPROVED: 'true'

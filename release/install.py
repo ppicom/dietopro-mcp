@@ -2,6 +2,7 @@ import hashlib
 import platform
 import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 from pathlib import Path
@@ -55,4 +56,5 @@ if __name__ == "__main__":
     target = platform.system() + "_" + platform.machine().replace("aarch64", "arm64")
     triple, cliff, releaser = DIGESTS[target]
     install("orhun/git-cliff", CLIFF, f"git-cliff-{CLIFF}-{triple}", cliff)
-    install("goreleaser/goreleaser", RELEASER, f"goreleaser_{target}", releaser)
+    if "--cliff-only" not in sys.argv:
+        install("goreleaser/goreleaser", RELEASER, f"goreleaser_{target}", releaser)
