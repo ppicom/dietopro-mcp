@@ -47,6 +47,10 @@ func New(c *Cache, version string) *mcp.Server {
 	register(s, c, "get_nutrition", "Analyze prescribed dishes only. Group by day, meal or dish. Missing values are unknown. Micronutrient keys have no assumed units.", func(w *plan.Week, in nutritionInput, now time.Time) (plan.NutritionResult, error) {
 		return w.Analyze(in.Nutrition, now)
 	})
+	register(s, c, "get_day", "Return ingredients, allergens, supplements and prescribed dish macros for a day or one meal. Totals exclude supplements.", func(w *plan.Week, in dayInput, now time.Time) (plan.DayDetail, error) {
+		return w.Day(in.Day, in.Meal, now)
+	})
+	register(s, c, "get_dish", "Look up one prescribed portion, preparation notes, available nutrients and all occurrences. Duration units are unconfirmed.", func(w *plan.Week, in dishInput, _ time.Time) (plan.Recipe, error) { return w.Recipe(in.ID) })
 	return s
 }
 
@@ -64,4 +68,14 @@ type findInput struct {
 type nutritionInput struct {
 	Refresh
 	plan.Nutrition
+}
+
+type dayInput struct {
+	Refresh
+	Day  string `json:"day" jsonschema:"One day from 1 (Monday) to 7, an English or Spanish weekday, today, tomorrow or yesterday in Madrid."`
+	Meal string `json:"meal,omitempty" jsonschema:"Optional raw meal type or Spanish display name."`
+}
+type dishInput struct {
+	Refresh
+	ID int `json:"dish_id" jsonschema:"Prescribed dish ID from the current plan."`
 }
