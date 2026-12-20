@@ -1,0 +1,38 @@
+{
+  "data": {
+    "groups": [
+      {
+        "category": "Legumbres",
+        "items": [
+          {
+            "food": "Garbanzos",
+            "household_measures": {
+              "1 taza": 2
+            },
+            "occurrences": 2,
+            "total_grams": 450
+          }
+        ]
+      }
+    ],
+    "servings": 1.5,
+    "supplements": [
+      {
+        "amount": 1.5,
+        "name": "Ejemplo"
+      }
+    ],
+    "to_taste": [
+      {
+        "food": "Orégano",
+        "household_measures": {
+          "Al gusto": 2
+        },
+        "occurrences": 2,
+        "total_grams": 0
+      }
+    ]
+  },
+  "fetched_at": "2025-01-06T12:00:00Z",
+  "stale": false
+}
