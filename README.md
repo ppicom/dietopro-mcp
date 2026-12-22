@@ -139,8 +139,7 @@ protein, carbohydrates and fat at 4, 4 and 9 kcal per gram respectively.
 and the race detector. Run `make test` or `make test-race` for individual
 suites. GitHub Actions downloads dependencies separately, then runs the checks
 with loopback networking only. No account or private recording is needed.
-For an optional online vulnerability scan, run
-`mise exec -- go run golang.org/x/vuln/cmd/govulncheck@latest ./...`.
+Run `make scan` for an online vulnerability scan of all four release targets.
 
 | Command | Network | Purpose |
 | --- | --- | --- |
@@ -156,3 +155,26 @@ details. Keep it private. Never upload that directory, tokens, or real responses
 to Git, logs, artifacts or caches. Unknown fields stop fixture generation.
 The public week in `testdata/fixtures` comes entirely from fictional constants.
 Recording never updates `testdata/golden`.
+
+## Release downloads
+
+When a release is available, download the matching archive and `SHA256SUMS`
+from [GitHub Releases](https://github.com/ppicom/dietopro-mcp/releases).
+Choose `darwin` for macOS or `linux` for Linux. Use `arm64` for Apple Silicon
+or 64-bit ARM, and `amd64` for Intel or AMD x86-64. The macOS binaries are
+unsigned and not notarized. Build from source if macOS blocks execution.
+
+For example, after downloading the Apple Silicon archive for v0.1.0,
+run these commands from the download directory. Stop if verification fails.
+
+```sh
+archive=dietopro-mcp_0.1.0_darwin_arm64.tar.gz
+awk -v name="$archive" '$2 == name {print}' SHA256SUMS | shasum -a 256 -c - &&
+  mkdir -p "$HOME/.local/bin" &&
+  tar -xzf "$archive" -C "$HOME/.local/bin" dietopro-mcp &&
+  "$HOME/.local/bin/dietopro-mcp" version
+```
+
+Use that absolute path in the login and registration commands above.
+Reinstalling to the same location replaces the binary. Restart your clients.
+See the [release guide](RELEASING.md) for version rules, dry runs and recovery.

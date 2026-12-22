@@ -49,3 +49,14 @@ update-golden:
 .PHONY: test-live
 test-live: build
 	$(GO) test -count=1 -v -run '^TestLive$$' ./internal/server -args -live
+
+.PHONY: scan release-preview
+scan:
+	GOBIN="$(CURDIR)/.tools/release" $(MISE) go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
+	@set -e; for os in darwin linux; do for arch in amd64 arm64; do \
+		echo "Scanning $$os/$$arch"; \
+		$(MISE) env CGO_ENABLED=0 GOOS=$$os GOARCH=$$arch .tools/release/govulncheck ./...; \
+	done; done
+
+release-preview:
+	mise exec github:orhun/git-cliff@2.14.2 github:goreleaser/goreleaser@2.20.6 -- bash release/preview.sh
